@@ -208,9 +208,9 @@ Use --print-config to see all configuration keys and defaults.
 `nervtop --once --json` prints the full snapshot, every rule and the consensus as JSON for other tools and agents.
 Its fields come in three kinds:
 
-- Readings are `{"status": "available", "value": ...}` or `{"status": "unavailable", "value": "<reason>"}`: every panel under `snapshot` (`cpu`, `memory`, `disks`, `network`, `processes`, `sensors`, `gpus`, `battery`), the `host` fields, and fields measured on their own, which are the load average, disk and network rates and totals, the GPU figures, battery power, time remaining and health, and a process's `cpu_percent`; for example `"load_avg": {"status": "available", "value": [5.0, 2.64, 1.92]}`.
-- Optional fields, which a machine may simply not report, are the bare value or `null`, never a reading: `freq_mhz` and `brand` of the CPU, `crit_celsius` of a temperature, and `ac_online`, `charge_limit_percent` and `cycle_count` of the battery; for example `"crit_celsius": 89.85` or `"cycle_count": null`.
-- Everything else is a plain value, for example `"memory_bytes": 10170368`.
+- Readings are `{"status": "available", "value": ...}` or `{"status": "unavailable", "value": "<reason>"}`: every panel under `snapshot` (`cpu`, `memory`, `disks`, `network`, `processes`, `sensors`, `gpus`, `battery`), the `host` fields, and fields measured on their own, which are the load average, disk read and write rates, network rates and totals, the GPU figures, battery power, time remaining and health, and a process's `cpu_percent`; for example `"load_avg": {"status": "available", "value": [5.0, 2.64, 1.92]}`.
+- Optional fields, which a machine may simply not report, are the bare value or `null`, never a reading: `freq_mhz` and `brand` of the CPU, `crit_celsius` of a temperature, and `ac_online`, `charge_limit_percent` and `cycle_count` of the battery, and outside `snapshot` a rule's `value` and `note` and a consensus cell's `reason`; for example `"crit_celsius": 89.85` or `"cycle_count": null`.
+- Everything else is a plain value, including the `total_bytes` and `available_bytes` of a disk; for example `"memory_bytes": 10170368`.
 
 Add `--redact` to `--once` or `--screenshot` before sharing the output: it masks the hostname, user names other than system service accounts, process names outside a short list of generic programs, network interface names other than `lo`, `ethN`, `wlanN` and bus-position names such as `enp3s0`, in which every systemd naming marker carries its number (MAC-based names such as `enx001122aabbcc`, and look-alikes such as `ens1finn`, are masked), and every mount point outside a standard set (`/`, `/boot`, `/home`, `/var` and similar), which become `/mnt/disk-1`, `/mnt/disk-2` and so on; every number is unchanged.
 It keeps hardware and driver names, which identify a machine model rather than a person: the kernel release, CPU and GPU models, sensor chip and label names, block device names and the battery name, as well as kernel thread names.
@@ -291,7 +291,7 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo fmt --check
 ```
 
-The suite has 326 passing tests (and 2 ignored ones that need the live machine or a real terminal: run them with `cargo test -- --ignored`).
+The suite has 327 passing tests (and 2 ignored ones that need the live machine or a real terminal: run them with `cargo test -- --ignored`).
 Parsers are tested against captured sysfs and procfs text, including the battery values of a real ASUS laptop, and every sysfs reader takes a root directory so tests run on temporary trees.
 Render tests draw the real UI into ratatui's `TestBackend` at 80x24, 120x40 and 200x60 and assert on the drawn buffer.
 Integration tests run the built binary.

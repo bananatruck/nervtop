@@ -946,6 +946,135 @@ fn report_json_missing_no_number() {
     assert_eq!(v["snapshot"]["cpu"]["value"]["total"], 10.);
 }
 
+/// Paths in `--once --json` output, with array indices written as `[]`:
+/// every reading object goes into `readings`, every `null` into `nulls`.
+fn json_field_kinds(
+    v: &serde_json::Value,
+    path: &str,
+    readings: &mut std::collections::BTreeSet<String>,
+    nulls: &mut std::collections::BTreeSet<String>,
+) {
+    match v {
+        serde_json::Value::Null => {
+            nulls.insert(path.to_owned());
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                json_field_kinds(item, &format!("{path}[]"), readings, nulls);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            let is_reading = map.len() == 2
+                && map.contains_key("value")
+                && matches!(
+                    map.get("status").and_then(|s| s.as_str()),
+                    Some("available" | "unavailable")
+                );
+            if is_reading {
+                readings.insert(path.to_owned());
+            }
+            for (key, child) in map {
+                let child_path = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{path}.{key}")
+                };
+                json_field_kinds(child, &child_path, readings, nulls);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The three kinds of `--once --json` field listed in README.md ("Its fields
+/// come in three kinds") and in the `--json` row of docs/SPEC.md: readings,
+/// optional fields that are a bare value or `null`, and plain values. Disk
+/// `total_bytes` and `available_bytes` are plain values, not readings.
+#[test]
+fn json_report_field_kinds_match_the_documented_lists() {
+    let mut s = nervtop::collect::fake::sample_snapshot();
+    let e = AlertEngine::default().evaluate(&s, &instant());
+    let v: serde_json::Value = serde_json::from_str(&report::json(&s, &e)).unwrap();
+    let (mut readings, mut nulls) = Default::default();
+    json_field_kinds(&v, "", &mut readings, &mut nulls);
+    let expected: std::collections::BTreeSet<String> = [
+        "snapshot.host.hostname",
+        "snapshot.host.kernel",
+        "snapshot.host.uptime_secs",
+        "snapshot.cpu",
+        "snapshot.cpu.value.load_avg",
+        "snapshot.memory",
+        "snapshot.disks",
+        "snapshot.disks.value[].read_bps",
+        "snapshot.disks.value[].write_bps",
+        "snapshot.network",
+        "snapshot.network.value[].rx_bps",
+        "snapshot.network.value[].tx_bps",
+        "snapshot.network.value[].rx_total_bytes",
+        "snapshot.network.value[].tx_total_bytes",
+        "snapshot.processes",
+        "snapshot.processes.value[].cpu_percent",
+        "snapshot.sensors",
+        "snapshot.gpus",
+        "snapshot.gpus.value[].utilization_percent",
+        "snapshot.gpus.value[].memory_used_bytes",
+        "snapshot.gpus.value[].memory_total_bytes",
+        "snapshot.gpus.value[].temperature_celsius",
+        "snapshot.gpus.value[].power_watts",
+        "snapshot.battery",
+        "snapshot.battery.value.power_watts",
+        "snapshot.battery.value.time_remaining_secs",
+        "snapshot.battery.value.health_percent",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    assert_eq!(readings, expected);
+    let disk = &v["snapshot"]["disks"]["value"][0];
+    assert!(disk["total_bytes"].is_u64(), "{disk}");
+    assert!(disk["available_bytes"].is_u64(), "{disk}");
+
+    // Optional fields are bare values when present and `null` when absent.
+    let optional: std::collections::BTreeSet<String> = [
+        "snapshot.cpu.value.freq_mhz",
+        "snapshot.cpu.value.brand",
+        "snapshot.sensors.value.temps[].crit_celsius",
+        "snapshot.battery.value.ac_online",
+        "snapshot.battery.value.charge_limit_percent",
+        "snapshot.battery.value.cycle_count",
+        "rules[].value",
+        "rules[].note",
+        "consensus.cells[].reason",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    assert!(nulls.is_subset(&optional), "{nulls:?}");
+    if let Reading::Available(c) = &mut s.cpu {
+        c.freq_mhz = None;
+        c.brand = None;
+    }
+    if let Reading::Available(t) = &mut s.sensors {
+        t.temps.iter_mut().for_each(|t| t.crit_celsius = None);
+    }
+    if let Reading::Available(b) = &mut s.battery {
+        b.ac_online = None;
+        b.charge_limit_percent = None;
+        b.cycle_count = None;
+    }
+    if let Reading::Available(g) = &mut s.gpus {
+        g[0].power_state = GpuPower::Unknown;
+    }
+    s.memory = Reading::unavailable("memory missing");
+    let e = AlertEngine::default().evaluate(&s, &instant());
+    let v: serde_json::Value = serde_json::from_str(&report::json(&s, &e)).unwrap();
+    let (mut readings, mut nulls) = Default::default();
+    json_field_kinds(&v, "", &mut readings, &mut nulls);
+    assert!(readings.is_subset(&expected), "{readings:?}");
+    assert_eq!(nulls, optional);
+    assert_eq!(v["snapshot"]["gpus"]["value"][0]["power_state"], "unknown");
+}
+
 #[test]
 fn unreadable_network_totals_stay_unavailable_in_reports_and_tables() {
     let mut s = snapshot();

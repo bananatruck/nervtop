@@ -347,8 +347,15 @@ Changes since v0.1.2:
 - The header, footer, consensus strip and thermal panel fit their text by terminal cells, so a wide hostname, a narrow terminal or a long sensor label no longer clips the clock, the verdict or the temperature.
 - `--redact` now also masks interface names that only look predictable: a kept name must be systemd's naming markers each followed by its number (`ens33`, `enp0s31f6`), so a name such as `ens1finn` is masked.
 - Screenshot files are created readable and writable by their owner only.
-- In `--once --json` output, a process's `cpu_percent` is now a reading object, like the other readings, instead of a bare number: `{"status": "available", "value": 0.0}`, or `{"status": "unavailable", "value": "warming up"}`.
-  Scripts that read `snapshot.processes.value[].cpu_percent` as a number need updating.
+- In `--once --json` output, these fields changed since v0.1.2, so scripts that read them need updating:
+
+  | Field | v0.1.2 | Now |
+  | --- | --- | --- |
+  | `snapshot.cpu.value.load_avg` | array of three numbers | reading, for example `{"status": "available", "value": [5.0, 2.64, 1.92]}`, unavailable when the load average cannot be read |
+  | `snapshot.network.value[].rx_total_bytes` and `tx_total_bytes` | number | reading, for example `{"status": "available", "value": 123456789}`, unavailable when the counter cannot be read or the interface changed while it was read |
+  | `snapshot.processes.value[].cpu_percent` | number | reading, for example `{"status": "available", "value": 0.0}`, or `{"status": "unavailable", "value": "warming up"}` until measured |
+  | `snapshot.gpus.value[].power_state` | `active` or `suspended` | also `unknown` when the runtime power status cannot be read, which v0.1.2 reported as `active` |
+  | `snapshot.battery.value.ac_online` | `false` when every mains supply read offline even though another power supply's type could not be read | `null` in that case |
 
 Known limits:
 

@@ -3,6 +3,8 @@
 A command-center system monitor for the Linux terminal.
 Per-core CPU, memory, GPUs, temperatures and fans, storage, network, battery and processes on one screen, judged by three independent status cells that vote NOMINAL, CAUTION or CRITICAL.
 
+Website: [bananatruck.github.io/nervtop](https://bananatruck.github.io/nervtop/)
+
 [![CI](https://github.com/bananatruck/nervtop/actions/workflows/ci.yml/badge.svg)](https://github.com/bananatruck/nervtop/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/bananatruck/nervtop)](https://github.com/bananatruck/nervtop/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c6db82)](LICENSE)
@@ -18,10 +20,13 @@ It ships no logos, artwork, fonts, audio or dialogue from any show.
 
 ## Install
 
-Download the static Linux x86_64 binary from the latest release and run it:
+The latest release is v0.1.2.
+This README describes 0.1.3, which is on `main` and has no release yet; build it from source to get the changes listed under [Status](#status).
+
+Download the static Linux x86_64 binary and run it:
 
 ```sh
-mkdir -p ~/.local/bin && curl -sL https://github.com/bananatruck/nervtop/releases/download/v0.1.3/nervtop-v0.1.3-x86_64-unknown-linux-musl.tar.gz | tar xz -C ~/.local/bin --strip-components=1 nervtop-v0.1.3-x86_64-unknown-linux-musl/nervtop
+mkdir -p ~/.local/bin && curl -sL https://github.com/bananatruck/nervtop/releases/download/v0.1.2/nervtop-v0.1.2-x86_64-unknown-linux-musl.tar.gz | tar xz -C ~/.local/bin --strip-components=1 nervtop-v0.1.2-x86_64-unknown-linux-musl/nervtop
 ~/.local/bin/nervtop
 ```
 
@@ -34,12 +39,14 @@ Each release also carries a `.sha256` file for the archive.
 Rust 1.95 or newer is required.
 
 ```sh
-cargo install --locked --git https://github.com/bananatruck/nervtop --tag v0.1.3
+cargo install --locked --git https://github.com/bananatruck/nervtop --tag v0.1.2
 ```
+
+Leave out the tag to build 0.1.3 from `main`.
 
 ### Arch Linux
 
-`packaging/arch/PKGBUILD` builds the tagged release from source:
+`packaging/arch/PKGBUILD` builds the v0.1.2 release from source:
 
 ```sh
 cd packaging/arch && makepkg -si
@@ -257,7 +264,8 @@ The cost depends heavily on how fast the CPU is clocked, so the table names the 
 In the historical comparison, during the same minute in power-saver mode, the v0.1.1 binary measured 5.67% and v0.1.2 measured 5.63% of one core at 1000 ms.
 On a 16-thread machine, even the power-saver figure is about 0.35% of the whole CPU.
 In the profiling documented for v0.1.0, most of the cost was reading `/proc` for every process (about 16 ms per sample) and the hwmon sensors (about 10 ms, mostly the Wi-Fi chip and the ASUS embedded controller's fan readings); drawing a 160x48 frame took under half a millisecond.
-These measurements have not been repeated for v0.1.3.
+Those runs have not been repeated on the laptop for 0.1.3.
+On a 2-core x86_64 cloud VM with 88 processes and no sensors, GPU or battery, a 0.1.3 release build measured 0.37% of one core and 4.9 MiB over the same 60 seconds at 1000 ms.
 Your figure depends on the number of processes and on how slow your sensors are to read; run the script to measure it on your machine.
 
 ## How it works
@@ -291,10 +299,11 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo fmt --check
 ```
 
-The suite has 327 passing tests (and 2 ignored ones that need the live machine or a real terminal: run them with `cargo test -- --ignored`).
+The suite has 330 passing tests (and 2 ignored ones that need the live machine or a real terminal: run them from a terminal with `cargo test -- --ignored`).
 Parsers are tested against captured sysfs and procfs text, including the battery values of a real ASUS laptop, and every sysfs reader takes a root directory so tests run on temporary trees.
 Render tests draw the real UI into ratatui's `TestBackend` at 80x24, 120x40 and 200x60 and assert on the drawn buffer.
 Integration tests run the built binary.
+The tests in `tests/site.rs` check that the website loads nothing from other hosts, runs no script and installs the same release as this README.
 CI runs all three commands on every push to main and on every pull request, and the release workflow runs them again before it builds and smoke-tests the static binary.
 
 ### Screenshots
@@ -315,6 +324,19 @@ Block characters are drawn as rectangles, the way terminal emulators draw them.
 cargo build --release --locked
 scripts/measure-idle.sh target/release/nervtop 60
 ```
+
+## Tested on
+
+| Part | Real hardware | Fixtures only |
+| --- | --- | --- |
+| CPU, memory, disks, network, processes | The ASUS laptop, and a 2-core cloud VM | |
+| NVIDIA and AMD GPU | RTX 4060 laptop GPU and the built-in Radeon | |
+| Temperatures and fans | The ASUS laptop | vt1211 and other chips |
+| Battery | The ASUS laptop, which reports charge | Batteries that report energy |
+| Intel GPU | None | Name only, no readings |
+
+The laptop runs were on 0.1.2 and earlier.
+0.1.3 has run live only on the cloud VM, so its GPU, sensor and battery changes are covered by fixtures.
 
 ## Status
 
@@ -362,6 +384,7 @@ Known limits:
 - Linux only, because it reads `/proc` and `/sys` directly.
 - Intel GPUs are listed by name but their utilisation, memory, temperature and power are shown as unavailable; there is no unprivileged sysfs interface for them that nervtop reads yet.
 - One battery is shown; a second battery is ignored.
+- nervtop opens no network connection and writes a file only when asked for a screenshot.
 - nervtop observes and never acts: it has no kill, signal or renice keys, by design.
 
 nervtop was built by AI coding agents directed by Kesh and reviewed by independent automated reviewers.

@@ -1,0 +1,103 @@
+/* Panel paint outside, instrument screen inside: the page is the enclosure, the terminal is the display. */
+@font-face { font-family: "Chakra Petch"; src: url("fonts/chakra-petch-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url("fonts/plex-condensed-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url("fonts/plex-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Sometype Mono"; src: url("fonts/sometype-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --paint: #cfd8bd;
+  --paint-deep: #b9c5a2;
+  --ink: #161d14;
+  --ink-soft: #3f4a39;
+  --screen: #121712;
+  --readout: #dce0d5;
+  --healthy: #c6db82;
+  --amber: #e9a93b;
+  --alarm: #a81f2a;
+  --edge: 1.5rem;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--paint); color: var(--ink); font: 400 1.1875rem/1.5 "Plex Condensed", "Arial Narrow", sans-serif; }
+h1, h2, .name { font-family: "Chakra Petch", "Plex Condensed", sans-serif; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 5.2vw, 4.5rem); line-height: 1.02; letter-spacing: -.02em; }
+h2 { font-size: clamp(1.75rem, 3vw, 2.625rem); line-height: 1.1; letter-spacing: -.01em; }
+h3 { font-size: 1.1875rem; font-weight: 600; }
+p { max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+code, pre, kbd { font-family: "Sometype Mono", ui-monospace, monospace; font-size: .9em; }
+kbd { border: 1px solid var(--ink-soft); border-radius: 3px; padding: 0 .4em; }
+img { display: block; width: 100%; height: auto; }
+
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: var(--edge); top: .5rem; background: var(--paint); padding: .5rem 1rem; z-index: 1; }
+.top, main > section, .text, footer { width: min(80rem, 100% - 2 * var(--edge)); margin-inline: auto; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 2rem; padding-block: 1.25rem; }
+.name { font-size: 1.5rem; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+nav a { padding-block: .5rem; }
+
+.hero { padding-block: clamp(1.5rem, 4vw, 3.5rem) 0; }
+.pitch { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem 4rem; align-items: end; margin-bottom: 2.5rem; }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.25rem; }
+.button { background: var(--ink); color: var(--paint); font-weight: 600; text-decoration: none; padding: .75rem 1.5rem; clip-path: polygon(.75rem 0, calc(100% - .75rem) 0, 100% 50%, calc(100% - .75rem) 100%, .75rem 100%, 0 50%); }
+.button:hover { background: #2c3928; }
+.button:focus-visible { background: var(--alarm); color: #fff; }
+.screen a { display: block; background: var(--screen); padding: clamp(.25rem, 1vw, .75rem); border-radius: 10px; box-shadow: inset 0 0 0 2px #2b352a, 0 0 0 clamp(4px, 1vw, 12px) var(--paint-deep); }
+figcaption { margin-top: 1.75rem; color: var(--ink-soft); max-width: 75ch; font-size: 1.0625rem; }
+
+main > section + section { margin-top: clamp(4.5rem, 10vw, 8.5rem); }
+.lead { display: grid; grid-template-columns: 1fr 1.35fr; gap: 1rem 4rem; align-items: baseline; }
+
+.cells { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: 3rem; }
+.cells li { --cut: 14%; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%); background: var(--screen); aspect-ratio: 1.75; display: grid; place-items: center; text-align: center; color: var(--readout); }
+.cells h3 { font-family: "Sometype Mono", monospace; }
+.cells p { line-height: 1.4; }
+.says { font: 600 clamp(1.5rem, 3.2vw, 2.75rem)/1.2 "Chakra Petch", sans-serif; margin-block: .1em .25em; }
+.ok .says { color: var(--healthy); }
+.cells .bad { background: var(--alarm); color: #fff; }
+.verdict { margin-top: 1.5rem; max-width: none; text-align: right; font-size: clamp(1.25rem, 2.4vw, 1.75rem); color: var(--alarm); }
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem 3rem; margin-top: 2.5rem; }
+
+pre { background: var(--screen); color: var(--readout); padding: 1.25rem 1.5rem; border-radius: 8px; overflow-x: auto; line-height: 1.55; font-size: 1rem; }
+pre code { font-size: 1em; }
+pre b { color: var(--amber); font-weight: 600; }
+.gaps pre { margin-top: 2.5rem; }
+.after { margin-top: 1rem; }
+
+.screens { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; }
+.screens > h2, .screens > p { grid-column: 1 / -1; }
+.screens img { border-radius: 8px; }
+.screens figcaption { margin-top: .75rem; }
+
+.scroll { overflow-x: auto; margin-block: 2.5rem 1.5rem; }
+table { border-collapse: collapse; width: 100%; min-width: 40rem; text-align: left; }
+th, td { padding: .7rem 1.5rem .7rem 0; border-bottom: 1px solid #8e9c78; vertical-align: top; }
+thead th { border-bottom: 2px solid var(--ink); }
+tbody th { font-weight: 600; width: 30%; }
+
+.install h3 { margin-block: 2rem .75rem; }
+.ways { display: grid; grid-template-columns: 1fr; }
+.ways pre code { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.ways p { margin-top: .75rem; }
+.limits { padding-left: 1.2rem; }
+.limits li { max-width: 62ch; margin-bottom: .4rem; }
+
+footer { margin-top: clamp(4rem, 8vw, 7rem); padding-block: 1.5rem 2.5rem; border-top: 2px solid var(--ink); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 3rem; font-size: 1.0625rem; }
+.text { padding-top: 2rem; }
+.text h1 { margin-bottom: 1rem; }
+.text h2 { font-size: 1.625rem; margin-block: 2.25rem .5rem; }
+.text p + p { margin-top: .85rem; }
+
+@media (max-width: 860px) {
+  :root { --edge: 1rem; }
+  .pitch, .lead, .notes, .screens { grid-template-columns: 1fr; }
+  .cells { grid-template-columns: 1fr; max-width: 26rem; margin-inline: auto; }
+  .cells li { aspect-ratio: 2; }
+  .says { font-size: 2.25rem; }
+  .verdict { text-align: center; }
+  pre { font-size: .875rem; padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

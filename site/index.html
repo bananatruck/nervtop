@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>nervtop: a Linux terminal system monitor with GPU, temps and battery</title>
+<meta name="description" content="A terminal system monitor for Linux laptops. CPU cores, GPU, temperatures, fans, disks, network, battery and processes on one screen, with a clear verdict.">
+<link rel="canonical" href="https://bananatruck.github.io/nervtop/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#cfd8bd">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nervtop">
+<meta property="og:title" content="nervtop: a Linux terminal system monitor">
+<meta property="og:description" content="Every sensor in your laptop on one terminal screen, and three cells that vote on whether it is all right.">
+<meta property="og:url" content="https://bananatruck.github.io/nervtop/">
+<meta property="og:image" content="https://bananatruck.github.io/nervtop/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The nervtop overview screen beside the words: is your laptop all right?">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"nervtop","description":"A terminal system monitor for Linux laptops: CPU, memory, GPU, temperatures, storage, network, battery and processes, with a three-cell verdict.","applicationCategory":"UtilitiesApplication","operatingSystem":"Linux x86_64","softwareVersion":"0.1.2","license":"https://github.com/bananatruck/nervtop/blob/main/LICENSE","url":"https://bananatruck.github.io/nervtop/","downloadUrl":"https://github.com/bananatruck/nervtop/releases","author":{"@type":"Person","name":"Keshav Jindal","url":"https://github.com/bananatruck"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="./">nervtop</a>
+  <nav aria-label="Page">
+    <a href="#vote">The vote</a>
+    <a href="#tested">What was tested</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/bananatruck/nervtop">Source</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="pitch">
+    <h1>Is your laptop all right? One terminal screen, one verdict.</h1>
+    <div>
+      <p>nervtop is a system monitor for Linux laptops. It reads every core, both GPUs, temperatures, fans, disks, network, battery and processes, then says plainly whether anything needs you.</p>
+      <p class="act"><a class="button" href="#install">Install nervtop</a> <span>Free, MIT licence, one static binary.</span></p>
+    </div>
+  </div>
+  <figure class="screen">
+    <a href="overview.webp"><picture>
+      <source media="(max-width: 640px)" srcset="overview-80x24.webp" width="1044" height="684">
+      <img src="overview.webp" width="2052" height="1332" alt="nervtop overview on an ASUS laptop. A red banner reads CRITICAL DISK / 98.4%. Two status cells say NOMINAL and the third says CRITICAL. Panels below show CPU cores, memory, an NVIDIA and an AMD GPU, temperatures, fans, storage, network, battery, processes and alerts.">
+    </picture></a>
+    <figcaption>The real program on a real laptop, version 0.1.2. The disk was 98.4% full, so the banner is up. Host, app and some network names are masked with <code>--redact</code>. The numbers are not changed.</figcaption>
+  </figure>
+</section>
+
+<section id="vote" class="vote">
+  <div class="lead">
+    <h2>Three cells vote</h2>
+    <p>Most monitors give you forty numbers and leave the judging to you. nervtop splits the machine into three parts. Each part votes, and the worst vote is the verdict. These are the votes from <a href="overview.webp">that laptop's full overview</a>.</p>
+  </div>
+  <ul class="cells">
+    <li class="ok"><div>
+      <h3>COMPUTE-1</h3><p class="says">NOMINAL</p>
+      <p>CPU 11.3%<br>load 2.69 over 16 cores</p>
+    </div></li>
+    <li class="ok"><div>
+      <h3>THERMAL-2</h3><p class="says">NOMINAL</p>
+      <p>CPU 54.5°C, GPU 58°C<br>drive 41.9°C</p>
+    </div></li>
+    <li class="bad"><div>
+      <h3>RESOURCE-3</h3><p class="says">CRITICAL</p>
+      <p>disk 98.4%, limit 95%<br>swap 93.8%, limit 90%</p>
+    </div></li>
+  </ul>
+  <p class="verdict"><strong>Verdict: critical, split 2-1</strong></p>
+  <div class="notes">
+    <p>A level rises only after three samples in a row, so a one-second spike does not light the screen.</p>
+    <p>A busy GPU is shown but not judged. Playing a game is not an alarm.</p>
+    <p>Every limit is yours to change in one TOML file. <code>nervtop --print-config</code> writes the full one, with a comment on every key.</p>
+  </div>
+</section>
+
+<section class="gaps">
+  <div class="lead">
+    <h2>It never fills a gap with a zero</h2>
+    <p>When a reading is missing, nervtop says so and gives the reason. A cell with nothing to judge votes no data, which does not count as healthy. Here is part of the report from a cloud machine that has no sensors, no GPU and no battery.</p>
+  </div>
+  <pre tabindex="0" aria-label="Output of nervtop --once on a cloud machine"><code><b>$ nervtop --once --redact</b>
+TEMPERATURES AND FANS
+  sensors         unavailable (no hwmon sensors)
+
+GPU
+  gpu             unavailable (no display adapters found)
+
+BATTERY
+  battery         unavailable (no battery present)
+
+CONSENSUS: CRITICAL (SPLIT 1-1-1)
+  COMPUTE-1   NOMINAL
+  THERMAL-2   NO DATA
+  RESOURCE-3  CRITICAL, DISK /mnt/disk-1 100.0%</code></pre>
+  <p class="after">Add <code>--json</code> to use the same report in a script.</p>
+</section>
+
+<section class="screens">
+  <h2>Two more screens, three themes</h2>
+  <figure>
+    <img src="processes.webp" loading="lazy" width="1548" height="1008" alt="The processes screen: a table of PID, user, CPU, memory, state and name, sorted by CPU.">
+    <figcaption>Press <kbd>2</kbd> for every process. Sort with <kbd>s</kbd>, filter with <kbd>/</kbd>.</figcaption>
+  </figure>
+  <figure>
+    <img src="theme-phosphor.webp" loading="lazy" width="1548" height="1008" alt="The overview in the phosphor theme: green text on a dark ground with red kept for alerts.">
+    <figcaption>Press <kbd>t</kbd> to change theme. This is phosphor. The ansi theme follows your terminal's own colours.</figcaption>
+  </figure>
+  <p>Press <kbd>3</kbd> for diagnostics: every sensor, every rule and the alert log. nervtop fits any terminal from 80 by 24 up.</p>
+</section>
+
+<section id="tested" class="tested">
+  <div class="lead">
+    <h2>What was tested, and on what</h2>
+    <p>Some parts have run on real hardware. Others have only run against saved sensor files. You should know which.</p>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Test coverage by hardware">
+  <table>
+    <thead><tr><th scope="col">Part</th><th scope="col">Real hardware</th><th scope="col">Saved or made-up files</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">CPU, memory, disks, network, processes</th><td>ASUS laptop with a Ryzen 9 8945HS, and a 2-core cloud machine</td><td>Yes</td></tr>
+      <tr><th scope="row">NVIDIA GPU</th><td>RTX 4060 laptop GPU</td><td>Yes</td></tr>
+      <tr><th scope="row">AMD GPU</th><td>The laptop's built-in Radeon</td><td>Yes</td></tr>
+      <tr><th scope="row">Temperatures and fans</th><td>The same laptop</td><td>Yes</td></tr>
+      <tr><th scope="row">Battery</th><td>The same laptop, which reports charge</td><td>Yes, also for batteries that report energy</td></tr>
+      <tr><th scope="row">Intel GPU</th><td>No</td><td>Listed by name only. No readings yet</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Left alone for a minute, version 0.1.2 used 5.63% of one core and 6.2 MiB on that laptop, in power-saver mode with about 570 processes. The code on main used 0.37% and 4.9 MiB on the cloud machine, which had only 88. The cost grows with the number of processes, and <a href="https://github.com/bananatruck/nervtop#measuring-idle-cpu">a script in the repo</a> measures it on yours.</p>
+</section>
+
+<section id="install" class="install">
+  <h2>Install</h2>
+  <div class="ways">
+    <div>
+      <h3>Any x86_64 Linux</h3>
+      <pre tabindex="0"><code>mkdir -p ~/.local/bin && curl -sL https://github.com/bananatruck/nervtop/releases/download/v0.1.2/nervtop-v0.1.2-x86_64-unknown-linux-musl.tar.gz | tar xz -C ~/.local/bin --strip-components=1 nervtop-v0.1.2-x86_64-unknown-linux-musl/nervtop
+~/.local/bin/nervtop</code></pre>
+      <p>The binary is static, so it does not depend on your distribution.</p>
+    </div>
+    <div>
+      <h3>With Rust 1.95 or newer</h3>
+      <pre tabindex="0"><code>cargo install --locked --git https://github.com/bananatruck/nervtop --tag v0.1.2</code></pre>
+      <p>Leave out the tag to build the current code on main.</p>
+    </div>
+  </div>
+  <h3>Before you install</h3>
+  <ul class="limits">
+    <li>Linux only. It reads <code>/proc</code> and <code>/sys</code> directly.</li>
+    <li>NVIDIA readings need <code>nvidia-smi</code>. A sleeping NVIDIA GPU is left asleep and shown as suspended.</li>
+    <li>One battery is shown. A second one is ignored.</li>
+    <li>It only watches. It cannot kill or renice a process.</li>
+    <li>It never asks for root, and it opens no network connection.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p>Made by <a href="https://github.com/bananatruck">Keshav Jindal</a>. The look is original work in the control-room genre. It uses no logos, art or fonts from any show.</p>
+  <p>This site sets no cookies and runs no scripts. <a href="privacy.html">Privacy</a></p>
+</footer>
+</body>
+</html>
